@@ -1,0 +1,587 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\sgn}{\operatorname{sign}}
+\newcommand{\dist}{\operatorname{dist}}
+
+\title{An Upper Bound Below $L^* + \tfrac{5}{4}D$ for the Ring Loading Problem}
+\author{Jing Qian}
+\date{December 13, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In the Ring Loading Problem, nonnegative demands between pairs of nodes on an undirected cycle must be routed unsplittably---either clockwise or counter-clockwise---so as to minimize the maximum edge load. Let $L$ and $L^*$ denote the optimal unsplittable and fractional (split) loads, and let $D$ denote the maximum demand. Improving upon the $L^* + \frac{3}{2}D$ bound of Schrijver, Seymour, and Winkler (1998), the $L^* + \frac{19}{14}D$ bound of Skutella (2016), the $L^* + \frac{13}{10}D$ bound of D\"aubel (2022), and the recent $L^* + \frac{5}{4}D$ bound of Unda (2026), we prove unconditionally that every split routing can be rounded to an unsplittable routing increasing the load on every edge by at most $\bigl(\frac{5}{4} - \frac{1}{16000}\bigr)D = \frac{19999}{16000}D$. Equivalently, the Schrijver--Seymour--Winkler ring loading constant satisfies $C_{95} \le \frac{19999}{16000} = 1.2499375$. The complete proof has been formally verified in Lean~4.36.0 with Mathlib (8{,}400 lines, zero \texttt{sorry}, standard axioms only).
+\end{abstract}
+
+\section{Introduction}
+
+Let $G = (V, E)$ be an undirected cycle with nonnegative traffic demands $d_{u,v} \ge 0$ between pairs of vertices, and let $D = \max d_{u,v}$. An \emph{unsplittable routing} routes each demand entirely along one of the two paths connecting its endpoints, whereas a \emph{split routing} may divide each demand arbitrarily between the two paths. Writing $L$ and $L^*$ for the minimum maximum edge load over unsplittable and split routings, respectively, Schrijver, Seymour, and Winkler~\cite{SSW98} proved that every split routing can be converted into an unsplittable routing while increasing every edge load by at most $\frac{3}{2}D$ (hence $L \le L^* + \frac{3}{2}D$), and constructed an instance forcing an increase of $\frac{101}{100}D$.
+
+By the uncrossing reduction of~\cite{SSW98} (see also~\cite{Sku16,Dau22,Und26}), converting a split routing into an unsplittable routing reduces to a one-dimensional discrepancy problem for sequences of nonnegative pairs $(u_i, v_i)$ with $u_i + v_i \le 1$. Specifically, define the \emph{ring loading constant} $\beta$ (indexed as $C_{95}$ in~\cite{OptProbs}) to be the infimum of all $\alpha \in \R$ such that for every $m \ge 1$ and all reals $u_i, v_i \ge 0$ with $u_i + v_i \le 1$ ($1 \le i \le m$), there exist signs $z_i \in \{v_i, -u_i\}$ satisfying
+\begin{equation}\label{eq:def}
+  \left|\sum_{i \le k} z_i - \sum_{i > k} z_i\right| \le \alpha
+  \qquad \text{for every } k \in \{0, 1, \dots, m\}.
+\end{equation}
+Any upper bound $\beta \le \alpha$ implies that every split routing can be rounded while increasing every edge load by at most $\alpha D$, and in particular $L \le L^* + \alpha D$. Skutella~\cite{Sku16} improved the upper bound to $\beta \le \frac{19}{14}$ and disproved the conjecture $L \le L^* + D$ by proving $\beta \ge \frac{11}{10}$. D\"aubel~\cite{Dau22} proved $\beta \le \frac{13}{10}$ and showed that any lower bound on $\beta$ lifts to a Ring Loading instance with the same $L - L^*$ gap. Computational lower bounds subsequently raised the lower bound to $\frac{47}{42}$~\cite{GGSTW25,Yad26} and $\frac{9}{8}$~\cite{Mak26,Ngu26}. Most recently, Unda~\cite{Und26} proved the upper bound $\beta \le \frac{5}{4}$ (formally verified in Lean~4), matching the natural half-demand barrier of greedy single-sheet and lifted-pattern methods.
+
+Our main result breaks the $\frac{5}{4}$ barrier unconditionally.
+
+\begin{theorem}\label{thm:main}
+For every $m \ge 0$ and all real numbers $u_i, v_i \ge 0$ with $u_i + v_i \le 1$ ($1 \le i \le m$), there exist $z_i \in \{v_i, -u_i\}$ such that
+\[
+  \left|\sum_{i \le k} z_i - \sum_{i > k} z_i\right| \le \frac{19999}{16000}
+  \qquad \text{for every } k \in \{0, 1, \dots, m\}.
+\]
+In particular, the ring loading constant satisfies $C_{95} = \beta \le \frac{5}{4} - \frac{1}{16000} = \frac{19999}{16000} = 1.2499375$.
+\end{theorem}
+
+\begin{corollary}\label{cor:ring}
+Every split routing of a Ring Loading instance can be converted into an unsplittable routing while increasing the load on every edge by at most $\frac{19999}{16000}D$; in particular, $L \le L^* + \frac{19999}{16000}D$.
+\end{corollary}
+
+\paragraph{Overview of the proof.}
+Assume for contradiction that some normalized instance (scaled so the largest row has size $N = 16000$, with $H = 8000$, $Q = 4000$, $h = 3999$) admits no rounding of cost at most $N + h = 19999$.
+\begin{enumerate}
+  \item \emph{Two reference paths (\S\ref{sec:refs}).} Comparing biased forward and backward greedy thresholds across two adjacent cuts at a size-$N$ row yields a skew-rotated/reversed ordering whose last row has size within $2$ of $H$, together with two strip paths $P_+, P_-$ on the preceding body starting near its midpoint $w$ and ending near $+H$ and $-H$, respectively.
+  \item \emph{Simultaneous common rule (\S\ref{sec:splices}).} Any finite family of labels $2 \le |t| \le Q - 2$ (using $P_-$ for $t > 0$ and $P_+$ for $t < 0$) can be evolved jointly from $w + t$ under a \emph{single} nonincreasing up-bit rule at every row while preserving control with a capped parameter $U = \min(Q - 5, q - 2r)$.
+  \item \emph{Short-side exclusion and two-half midpoint lifting (\S\S\ref{sec:nearhalf}--\ref{sec:lift}).} Two explicit odd cycles of size $M = 3997$ immediately rule out all body rows with $20 \le H - d \le T$ ($T = 1210$). On a fixed $1/13$-mesh history, every marked row ($|d - H| \le T$) admits an auxiliary projection onto an interval of length $W = H + |d - H|$ whose two halves unwrap relative to their midpoint with error $O(|d - H|)$, assigning a unique orientation sign $\sigma \in \{+1, -1\}$ and selecting a consecutive $+$ to $-$ unmarked block.
+  \item \emph{Odd-cycle descent count (\S\ref{sec:odd}).} Counting descents on the two $3997$-cycles at the entrance and exit vertices, combined with a forced-up bound from the common threshold rule at the entrance and an auxiliary strip path $S$ at the exit, proves that the exit mark is either the final vertex or a row with $-20 < d - H \le 23$.
+  \item \emph{Exit inversion, 26-label count, and three-edge contradiction (\S\S\ref{sec:exit}--\ref{sec:cuts}).} At such a close exit, one sign $\gamma \in \{+1, -1\}$ enjoys a reduced suffix loss ($\ell_g = 91$ vs.\ $\ell = 141$) via control recovery and preimage bypassing. Using an even grid of $26$ labels ($m = 13$), exact antipodal suffixes for fixed backward tests, an auxiliary inserted mesh label $B_*$ to exclude the all-outer cut configuration, and strong-edge localization to a single arc $J'$ of length at most $7D < Q$, every residual flag pattern forces a maximal central or outer run bounded by two strong drops with an intervening strong rise, yielding a straddle contradiction on one shared midpoint backward path.
+\end{enumerate}
+
+The entire proof of Theorem~\ref{thm:main} has been formalized and machine-checked in Lean~4.36.0 with Mathlib (\S\ref{sec:lean}).
+
+\section{Units, cuts, and reference paths}\label{sec:refs}
+
+All lengths are measured in units of $1/16000$ of the largest row. Table~\ref{tab:params} summarizes the parameters used throughout.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lr}
+\toprule
+Quantity & Value \\
+\midrule
+Largest size $N$, half $H$, quarter $Q$ & $16000,\ 8000,\ 4000$ \\
+Improvement $Q - h$, target excess $h$ & $1,\ 3999$ \\
+Mark radius $T$, comparison budget $T/2$, $h_* = Q - T/2$ & $1210,\ 605,\ 3395$ \\
+Odd cycle size $M$, exceptional step $q$, other steps & $3997,\ 3996,\ 3999$ \\
+Short-side exclusion, long-side exit cutoff $\eta$ & $20,\ 23$ \\
+Mesh spacing, minimum label modulus, inner margin & $1/13,\ 2,\ 10$ \\
+Short-side, main, and inner separation losses $L$ & $6,\ 9,\ 4$ \\
+Main and inner projection losses $2k + P$ ($k = |d - H|$) & $P = 17,\ 8$ \\
+Even half-count $m$, spacing $D = Q/m$, phase range & $13,\ 4000/13,\ [142, 164]$ \\
+General exit loss $\ell$, reduced loss $\ell_g$ & $141,\ 91$ \\
+Jump deficit $w_1$, midpoint bound $A_* = T + w_1 + 4$ & $590,\ 1804$ \\
+Auxiliary phase shift in modulus, search radius & $25,\ 11$ \\
+\bottomrule
+\end{tabular}
+\caption{Parameters of the proof, in units of $1/16000$ of the largest demand.}\label{tab:params}
+\end{table}
+
+Write $I = [-H, H]$ and $\rho(t) = \dist(t, H\Z)$. A \emph{row} $(u, v)$ has nonnegative entries, size $d = u + v \le N$, midpoint $c = (u - v)/2$, and steps $-u, +v$ (up-bits $0, 1$). Deleting zero rows leaves all attainable costs unchanged; the empty or all-zero case is immediate. For a word of length $l$ choosing one step per row with prefix sums $S_0 = 0, S_1, \dots, S_l$, the \emph{cost} is $\max_{0 \le i \le l} |2S_i - S_l|$, which equals twice the largest absolute height after translating the prefix sums so that initial and final heights sum to zero. Rescaling all entries by $N / d_{\max}$ (where $d_{\max} \in (0, 1]$ is the largest original row size) scales the minimum cost by $N / d_{\max} \ge N$. Thus, to prove Theorem~\ref{thm:main}, we assume for contradiction that a normalized instance (every row has $0 < d_i \le N$, and at least one row has $d_i = N$) has minimum cost strictly greater than $N + h = 19999$.
+
+Moving a prefix through cut $j$ to the end with its splits swapped ($(u, v) \mapsto (v, u)$) and steps negated changes the total to $S_l - 2S_j$; it preserves the discrepancies $2S_i - S_l$ on the unwrapped part and negates those on the wrapped part. Reversing the order of rows and steps negates the discrepancies in reverse order. Both word bijections preserve the minimum cost.
+
+A \emph{strip path} stays in $I$ at every vertex. Ordinary forward greedy takes up below $c$ and down above $c$; ordinary backward greedy chooses the forward down step below $-c$ at the following height and up above $-c$. Both choices are legal at a tie, since the forward overlap of legal choices is $[u - H, H - v]$ (center $c$, radius $(N - d)/2$) and the backward overlap is its reflection.
+
+\begin{lemma}[Two references]\label{lem:tworefs}
+After a sequence of skew rotations and possibly a reversal, the last row has midpoint $w$ and half-size $R$ with $|R - Q| < 1$, and there exist two strip paths $P_+, P_-$ on the preceding $n$ rows (the \emph{body}) satisfying, with $f = Q + 1 - R$,
+\begin{equation}\label{eq:tworefs}
+  |P_{\pm, 0} - w| < 2, \qquad P_{+, n} > H - 2f, \qquad P_{-, n} < -H + 2f.
+\end{equation}
+In particular, $n \ge 1$.
+\end{lemma}
+
+\begin{proof}
+Form two cuts of the instance with the same size-$N$ row placed first and then last (swapped). At either cut compare a forward path $F$ from $x \in I$ and a backward path $G$ ending at $-x$. At every vertex their gap has modulus strictly greater than $h$, because translating the prefix and suffix by opposite halves of the signed gap produces a valid word of cost at most $N$ plus the gap modulus.
+
+On each common row use forward threshold $c + \lambda$ and backward threshold $-c + \mu$ (allowing both choices at ties), with $\lambda = \mu = 0$ unless $2h < d < N - 2h$; on such exceptional rows choose $\lambda, \mu \in \{\pm m_0\}$ where $m_0 = (N - d)/2 - h \in (0, 2)$. Since $m_0 < (N - d)/2$, both biases lie strictly inside the legal overlaps. Use identical biases on common rows at both cuts.
+
+For $p = F_{\mathrm{before}}$ and $z = G_{\mathrm{after}}$, the signed gaps before and after the row are $p - z + \mathrm{step}_G$ and $p - z + \mathrm{step}_F$. Equal steps leave the gap unchanged; if $d \le 2h$, no sign change can cross $[-h, h]$. If $d \ge N - 2h$ with $F$ up and $G$ down, then $p \le c$ and $z \le -c$; using $z \ge -H$ in the first inequality and $p \ge -H$ in the second gives
+\[
+  p - z - u \le c + H - u = (N - d)/2 \le h,
+  \qquad
+  p - z + v \ge -H + c + v = -(N - d)/2 \ge -h,
+\]
+forcing the gap to cross from negative to positive. Negation handles $F$ down, $G$ up.
+
+At an exceptional row, following the backward suffix and then the negated forward prefix (omitting the tested row) yields a body path from $z$ to $-p$ with the tested row placed last and swapped, of midpoint $-c$. Reversing time and negating heights gives a body path from $p$ to $-z$ with final midpoint $c$ (corresponding to reversing the full list and skew-rotating the first row to the end). Each representation agrees between the two cuts because the size-$N$ row wrapped into the prefix at the first cut is already swapped at the second.
+
+Here $m_0 = f$ for the tested row. Suppose~\eqref{eq:tworefs} fails in all representations. Set $\lambda = m_0$ if no strip path satisfies the positive endpoint condition for the representation starting near $c$, and $\lambda = -m_0$ otherwise (in which case the negative endpoint condition is absent); choose $\mu$ identically for the representation starting near $-c$. Absence ranges over all strip paths. For $F$ up and $G$ down, failure to cross requires
+\[
+  (p - c) - (z + H) > -m_0 \quad \text{or} \quad (z + c) - (p + H) > -m_0.
+\]
+Since $z + H \ge 0$ and $p - c \le \lambda$, the first forces $\lambda = m_0$, $|p - c| \le m_0 < 2$, and $z + H < 2m_0$, exhibiting the absent positive endpoint at $-z$. The second forces $\mu = m_0$, $|z + c| \le m_0$, and $p + H < 2m_0$, contradicting absence at $-p$. Negating heights and exchanging moves negates the biases and gives the analogous contradictions for the missing negative endpoints.
+
+Letting $K$ count up-steps on rows with $d > 2h$ and summing changes of $[F > G]$ (where brackets denote $\{0, 1\}$-indicators) yields
+\[
+  K(F) - [F_0 + F_l > 0] = K(G) + [G_0 + G_l > 0] - 1.
+\]
+For each fixed $x \in I$, comparing against one backward path shows that the left-hand side is independent of the choice of forward path $F$ from $x$. Each forward word is feasible on a closed subinterval of $I$ defined by linear threshold inequalities, on which $F_0 + F_l$ is affine and never vanishes by the end-gap bound. Since these finitely many closed intervals cover the connected interval $I$, agreement on overlaps forces $K(F) - [F_0 + F_l > 0]$ to take one constant value per cut.
+
+At the first cut's initial size-$N$ row, take its tie $x = c$ with either up-bit $a \in \{0, 1\}$, reaching $Na - N/2 \in \{-H, H\}$. Drop that row, keep all remaining heights, and append the swapped size-$N$ row greedily; its up-bit is $1 - [x + F_l > 0]$, and since its output lies in $I$ and the new endpoint sum cannot vanish, its endpoint indicator equals $a$. Thus the second cut's constant equals the first cut's constant plus $1 - 2a$ for both $a = 0$ and $a = 1$, a contradiction. Finally, $n = 0$ is impossible since $|P_{+,0} - P_{-,0}| < 4$ while $P_{+,0} - P_{-,0} > N - 4f > N - 8$.
+\end{proof}
+
+\section{Splicing, control, and a simultaneous common rule}\label{sec:splices}
+
+Fix the ordering, body of length $n$, last row of midpoint $w$ and half-size $R$, and reference paths $P_+, P_-$ from Lemma~\ref{lem:tworefs}. Put $r = R - h$, so $f, r > 0$ and $f + r = 2$. The last row's steps are $-w \pm R$. For a body strip prefix from $w + s$ and a body strip suffix ending at $Y$, joined with gap modulus $g$, failure of cost $\le N + h$ implies
+\begin{equation}\label{eq:splice}
+  g > \Phi(s + Y), \qquad
+  \Phi(z) = h - \bigl||z| - R\bigr| = \min(|z| - r,\, H - f - |z|).
+\end{equation}
+Indeed, for signed gap $g_1$ (left minus right) and outer sum $m = w + s + Y + \text{last step}$, translating the prefix by $-(m + g_1)/2$ and the suffix by $-(m - g_1)/2$ yields a valid word of cost at most $N + |m| + |g_1|$; minimizing $|m|$ over the last step gives~\eqref{eq:splice}. For two joins with signed gaps $g_1, g_2$, the doubled translations are $-m - g_1 - g_2$, $-m + g_1 - g_2$, $-m + g_1 + g_2$, so $|g_1| + |g_2| > \Phi(s + Y)$. Empty pieces are permitted, and a prefix may take one last bridging step landing outside $I$ right at a join, since after translation that vertex coincides with the translated in-strip suffix start.
+
+Admissible \emph{labels} satisfy $2 \le a = |t| \le Q - 2$, so $w + t \in I$ as $|w| \le R < Q + 1$. A positive label uses $P_-$ as its own reference and a negative label uses $P_+$. Write $A \in [0, 2f)$ for the defect of the own reference endpoint from its end of $I$ ($A = P_{-,n} + H$ for $t > 0$, $A = H - P_{+,n}$ for $t < 0$). At every vertex, the own gap modulus $g$ from any strip prefix starting at $w + t$ to its reference satisfies
+\begin{equation}\label{eq:owngap}
+  g > \min(a + A - f,\, H - a - A - r) \ge a - 2,
+\end{equation}
+because $|t + P_{\mathrm{own},n}| = H - a - A$ and $A + r < 2 + f < 4$.
+
+Define the control parameter
+\[
+  \kappa = \min(a + A - f,\, U), \qquad
+  U = \begin{cases}
+    Q - 2 & \text{in the short-side lemma only},\\
+    \min(Q - 5,\, q - 2r) & \text{in the main family}.
+  \end{cases}
+\]
+Then $Q - 8 < U \le Q - 2$, $g > \kappa > 0$ by~\eqref{eq:owngap} (as $H - a - A - r > Q - 2$), $a - 6 \le \kappa \le a + 2$, and for $a \le Q - 10$ we have $\kappa = a + A - f$.
+
+A prefix is \emph{controlled} at the current vertex if $g \le N - \kappa$. This holds initially since $g < a + 2$. Following the reference whenever legal and taking the alternate step otherwise preserves control: differing steps point inward (lower up, higher down) with new gap $|g - d|$, where $g - d \le g \le N - \kappa$ and $d - g < N - \kappa$ by $g > \kappa$ and $d \le N$.
+
+For any full strip path from $w + t$ to $Y$, applying~\eqref{eq:splice} with zero gap gives $|t + Y| < r$ (\emph{central}) or $|t + Y| > H - f$ (\emph{outer}). For $t > 0$, the negative extreme is impossible since $t \ge 2 > f$, and under control $Y \le -H + A + N - \kappa$, so on the outer branch
+\[
+  -f < t + Y - H \le a + A - \kappa = \max(f,\, a + A - U).
+\]
+Reflecting for $t < 0$, every controlled endpoint lies within $b$ of $-t$ or $\sgn(t)H - t$, with $b = 4$ (short-side), $b = 7$ (main), and $b = 2$ (main with $a \le Q - 10$), using $A < 2f$ and $2f + 2r = 4$. Against any suffix accurate to $b$, a prefix from $w + s$ satisfies
+\begin{equation}\label{eq:suffixtest}
+  g > \rho(t - s) - b - 2
+  \qquad \text{whenever } |t - s| \le H \text{ and } t(t - s) \ge 0.
+\end{equation}
+Indeed, at both ideal endpoints the argument of $\Phi$ has modulus $|t - s|$ or $H - |t - s|$, and $\Phi$ is $1$-Lipschitz with $\max(f, r) < 2$. Opposite signs work in either direction; for the same sign, the larger modulus always works as suffix. A central suffix works in either direction even for the same sign with loss $4$ (since $|t + Y| < r$ gives $\min(x - 2r, H - x - f - r) > \rho(x) - 4$), and for a same-sign pair with $|t - s| = q$ gives $g > q - 2r$ (since $H - q - f - r = Q + 2$). Denote the loss $L = b + 2$, taking values $6, 9, 4$ in the short-side, main, and inner ($a \le Q - 10$) regimes, respectively.
+
+\begin{lemma}[Simultaneous common rule]\label{lem:commonrule}
+From any finite family of controlled prefixes at vertex $i$, there exists a single nonincreasing up-bit rule on their heights at row $i$ that preserves control for every member. Taking up on the free interval below $0$ and down at or above $0$, any positive height moving up has a forced-up member at or above it, and any negative height moving down has a forced-down member at or below it.
+\end{lemma}
+
+\begin{proof}
+Every controlled prefix admits a legal controlled move (following its reference when legal). Suppose heights $p \le p'$ are forced down and forced up, respectively. By monotonicity of legality, up is legal at $p$ and down is legal at $p'$. Since only an outward move from the own reference can violate control, the reference for $p$ lies below $p$ moving down and the reference for $p'$ lies above $p'$ moving up. Their gaps $g, g'$ satisfy
+\[
+  g + g' + (p' - p) + d \le N, \qquad g + d > N - \kappa, \qquad g' + d > N - \kappa'.
+\]
+Subtracting each strict inequality from the first gives $g' + (p' - p) < \kappa$ and $g + (p' - p) < \kappa'$; adding contradicts $g > \kappa$, $g' > \kappa'$, and $p' - p \ge 0$ (including at ties $p = p'$). Thus all forced ups precede all forced downs, so assigning up through the highest forced up, down from the lowest forced down, and up below $0$ / down at or above $0$ on the remaining free interval gives the claimed nonincreasing rule.
+\end{proof}
+
+For any pair tracked jointly under nonincreasing rules from its original starts with common loss $L$, the separation at every vertex satisfies
+\begin{equation}\label{eq:sep}
+  \rho(t - s) - L < |X_t - X_s| < N - \rho(t - s) + L.
+\end{equation}
+The lower bound requires only individual control at the current vertex; the upper bound holds initially since $|t - s| \le H$ and persists under equal or inward moves using the lower bound.
+
+\paragraph{Inward bridges and arbitrary legal steps.}
+Before any row, write $s_0$ for the distance between two tracks. By Lemma~\ref{lem:commonrule}, at least one inward move is legal and controlled (at ties, order either way). Taking that move on the suffix track and bridging by the other inward move from the other prefix gives
+\begin{equation}\label{eq:bridge}
+  |s_0 - d| > \rho(t - t') - L
+\end{equation}
+for opposite signs (using the suffix track's loss), for the same sign when the larger modulus can take its inward move under control, and for any tracked inward move ending central (with loss $4$, or $q - 2r$ at distance $q$).
+
+Before any row, a controlled prefix also satisfies $|g - d| > a - L - 2$: if the reference moves toward the point, bridge into it via the opposite step and apply~\eqref{eq:owngap}; otherwise the reference step is legal for the point, keeps control, and bridging from the reference prefix (initial offset modulus $< 2$) into this suffix gives~\eqref{eq:suffixtest} with circular distance $\ge a - 2$. Putting $k = |d - H|$, \emph{any legal step} therefore yields own gap at most $N - a + 2k + L + 2$ (if outward with $g < d - a + L + 2$, add $d$; otherwise $g > d + a - L - 2$ and $g + d \le N$ imply $a < L + 2 + 2(H - d) \le L + 2 + 2k$). This enlarged allowance persists under reference following, giving separation loss $2k + L + 8$ in~\eqref{eq:suffixtest}. For the main family we obtain
+\begin{equation}\label{eq:projsep}
+  |x_t - x_{t'}| > \rho(t - t') - (2k + P), \qquad
+  P = \begin{cases}
+    17 & \text{in general},\\
+    8 & \text{when } 10 \le |t|, |t'| \le Q - 10.
+  \end{cases}
+\end{equation}
+To obtain $P = 8$ for $10 \le a \le Q - 10$, reflect so $t = a > 0$ and write $s = P_{-,0} - w$ ($|s| < 2$). Applying the zero-gap endpoint alternative to $P_-$ itself gives $s + A < f$, since $s - H + A < 0$ has modulus $> r$. Using $L = 4$ and $\rho(a - s) = a - s$ gives $|g - d| > a - s - 4$ (in the first direction~\eqref{eq:owngap} suffices since $s > -2$). In the outward branch $g < d - a + s + 4$, the new gap is $< N - a + 2k + s + 4$, which persists under reference following because $s + 4 > 2$; hence the outer excess is $a + Y - H \le 2k + s + A + 4 < 2k + 6$. In the other branch $a < 2k + s + 4 < 2k + 6$, and $Y \le H$ alone bounds the outer excess for any legal continuation. Thus the suffix accuracy is $< 2k + 6$, giving loss $2k + 8$ in~\eqref{eq:suffixtest}.
+
+\section{Rows near a half}\label{sec:nearhalf}
+
+Construct two directed odd cycles of length $M = Q - 3 = 3997$. On the \emph{positive cycle}, begin with the exceptional edge $2 \to Q - 2$ of step $q = Q - 4 = 3996$, and for each $p = Q - 2, Q - 4, \dots, 4$ follow
+\[
+  p \longrightarrow p - Q - 1 \longrightarrow p - 2.
+\]
+Each non-exceptional step is $Q - 1 = 3999 \pmod H$ and connects opposite signs whose moduli sum to $Q \pm 1$. The positive labels are the distinct evens $2, 4, \dots, 3998$ and the negative labels are the distinct odds $-3997, \dots, -3$; the positive steps sum to $3996 + 3996 \cdot 3999 = 1998 H = (M - 1)H/2$. Negating all labels and reversing edge directions yields the \emph{negative cycle}, with unique same-sign exception $-Q + 2 \to -2$. Two labels differing by $Q \pmod H$ are \emph{antipodes}; $2$ and $-Q + 2$ are antipodes, as are $-2$ and $Q - 2$.
+
+\begin{lemma}[Short-side exclusion]\label{lem:short}
+No body row satisfies $20 \le H - d \le T$.
+\end{lemma}
+
+\begin{proof}
+Suppose such a row exists, and track the two odd cycles jointly under Lemma~\ref{lem:commonrule} with the short-side cap $U = Q - 2$ ($L = 6$). Since $d \le H - 20 = 2(q - 6)$, the strict bounds~\eqref{eq:sep} and~\eqref{eq:bridge} force $s_0 > d + q - 6 \ge 3Q - T - 10$ on every opposite-sign edge and on both cross-cycle antipodal pairs. Every such edge therefore has one endpoint below $-Q + T + 10$ and the other above $Q - T - 10$. Deleting the unique same-sign exception from each cycle leaves an even-length alternating path, so both endpoints of each exception lie on the same side, and the cross-cycle antipodes place the two exceptions on opposite sides.
+
+Each exception therefore satisfies $q - 6 < s_0 < Q + T + 10 < d$. For its large label ($a = Q - 2$), any legal step preserves the original short-side control: $a = Q - 2 > 2T + 8$ rules out the second outward branch, and the first gives $g + d < N - a + 8 - 40 < N - \kappa$ since $\kappa \le U = a$. By~\eqref{eq:bridge} and $d \le 2(q - 6)$, the large label's inward step must be illegal in both exceptions. On the left pair, up is legal at both points since $v \le H$, so the higher point lacks down, giving $u > H + p_{\mathrm{high}} \ge s_0 > q - 6$. Reflection on the right pair gives $v > q - 6$. Adding gives $d = u + v > 2(q - 6) = H - 20 \ge d$, a contradiction.
+\end{proof}
+
+\paragraph{The fixed family and auxiliary projection.}
+Discard the short-side paths and fix once and for all one joint history under Lemma~\ref{lem:commonrule} with the main cap $U = \min(Q - 5, q - 2r)$ for every multiple of $1/13$ satisfying $2 \le |t| \le Q - 2$. This finite mesh contains both odd cycles, all antipodes, the even grid of \S\ref{sec:exit}, and the auxiliary label of \S\ref{sec:cuts}. Call the subset $10 \le |t| \le Q - 10$ the \emph{inner family}.
+
+A body row is \emph{marked} if $k = |\tau| \le T$, where $\tau = d - H$. By Lemma~\ref{lem:short}, every marked row has $\tau > -20$. Define its \emph{auxiliary projection} by taking up below
+\[
+  p_0 = \min\bigl(H - v,\, \max(0,\, u - H)\bigr)
+\]
+and down at or above $p_0$. This nonincreasing rule is always legal, with $|p_0| \le \max(\tau, 0)$. Write $x_t$ for the projected height and $W = H + k$. All projected heights are contained in the interval of length $W$ given by
+\begin{equation}\label{eq:projint}
+  [p_0 - u,\, p_0 + v] \quad (\tau \ge 0),
+  \qquad
+  [-H + v,\, H - u] \quad (\tau < 0),
+\end{equation}
+since the alternate branch endpoints are $-H + v, H - u$ and $p_0 = 0$ when $\tau < 0$.
+
+For any opposite-sign pair on the mesh, the projected distance $s_x = |x_t - x_{t'}|$ satisfies
+\begin{equation}\label{eq:oppproj}
+  \rho(t - t') - L < s_x < W - \rho(t - t') + L
+\end{equation}
+(with $L = 9$ on the full mesh and $L = 4$ on the inner family). Indeed, for differing projection steps $s_x = |s_0 - d|$, so~\eqref{eq:bridge} gives the lower bound and~\eqref{eq:sep} gives the upper bound since $\max(d, N - d) = W$. For equal steps $s_x = s_0$, so~\eqref{eq:sep} gives the lower bound; by~\eqref{eq:bridge}, either $s_x < d - \rho + L \le W - \rho + L$, or $s_x > d + \rho - L$. In the latter case both inputs lie in one branch of width at most $H + \max(\tau, 0) = (d + W)/2$, whence $s_x \le d + W - s_x < W - \rho + L$. For arbitrary signs,~\eqref{eq:projsep} gives $s_x > \rho(t - t') - (2k + P)$.
+
+\section{Two-half midpoint lifting and block selection}\label{sec:lift}
+
+At a marked row work modulo $W$, and set $b = k/2 + L$. Index the two halves of the mesh by $s$ and $s - Q$ for $2 \le s \le Q - 2$, and let $F(s), G(s)$ be real lifts modulo $W$ of $x_s$ and $x_{s - Q} - W/2$, respectively. Since $\rho(s - (s' - Q)) = Q - |s - s'|$ and $W/2 = Q + k/2$,~\eqref{eq:oppproj} implies that every cross distance modulo $W$ satisfies
+\begin{equation}\label{eq:crossmod}
+  \dist\bigl(F(s) - G(s'),\, W\Z\bigr) < |s - s'| + b,
+\end{equation}
+both with $L = 9$ on the full mesh and with $L = 4$ on the inner family.
+
+First take $L = 9$. Choose lifts $F(Q/2), G(Q/2)$ within $b$ of each other, and lift every $F(s)$ nearest to $G(Q/2)$ and every $G(s)$ nearest to $F(Q/2)$; each nearest distance is at most $Q/2 - 2 + b < W/2$. Then
+\begin{equation}\label{eq:lift}
+\begin{aligned}
+  |F(s) - G(s)| &\le b, \qquad
+  |F(s) - F(s')|,\, |G(s) - G(s')| \le |s - s'| + 2b, \\
+  |F(s) - G(s')| &\le |s - s'| + 3b.
+\end{aligned}
+\end{equation}
+Indeed, for $|s - s'| \le Q/2$, the triangle inequality via the midpoints gives $|F(s) - G(s')| \le Q + 3b$, and $(Q + 3b) + (Q/2 + b) < W$ (margin $\ge 754$), so~\eqref{eq:crossmod} holds on the real line. This gives the first bound and the second for $|s - s'| \le Q/2$; for $|s - s'| > Q/2$, $s$ and $s'$ straddle $Q/2$, so distances to the opposite midpoint sum to $|s - s'| + 2b$. Pairing gives the third bound. Because the nearest lifts at and to the midpoints are unique, the \emph{very same} lifts $F, G$ satisfy~\eqref{eq:lift} with $b = k/2 + 4$ on the inner family.
+
+\begin{lemma}[Endpoint spans and orientation]\label{lem:spans}
+For mesh points $s_0 < s_1$ in either the full or inner family, set $B = s_1 - s_0 - 2k - P$. If $B > 0$, then at least one of $|F(s_1) - F(s_0)|$ and $|G(s_1) - G(s_0)|$ is at least $B$.
+\end{lemma}
+
+\begin{proof}
+By~\eqref{eq:projsep}, both ordinary projected distances $|x_{s_1} - x_{s_0}|$ and $|x_{s_1 - Q} - x_{s_0 - Q}|$ exceed $B$. By~\eqref{eq:lift}, both lift increments lie strictly in $(-W, W)$ (as $Q - 4 + 2b < W$), while ordinary differences lie in $[-W, W]$, so each ordinary difference differs from its lift increment by $0$ or $\pm W$. If both lift increments had modulus $< B$, then both ordinary distances would exceed $W - B \ge Q + k + L$. If the two ordinary increments had the same sign, their lower endpoints would lie within $B \le Q - L$ of each other, contradicting~\eqref{eq:oppproj} on exact antipodes. If they had opposite signs, summing the two distances gives the sum of two signed antipodal differences, at most $2(Q + k + L)$ by~\eqref{eq:oppproj}, again a contradiction.
+\end{proof}
+
+Applying Lemma~\ref{lem:spans} to $s_0 = 2, s_1 = Q - 2$ gives a span at least $B_0 = Q - 4 - 2k - 17$. The other increment differs by at most $2b$, and $B_0 - 2b \ge 331 > 0$, so both share a unique sign $\sigma \in \{+1, -1\}$, which \emph{marks} the row. For inner endpoints $s_0 < s_1$ with $s_0 + (Q - s_1) \le D$ (including $10, Q - 10$), Lemma~\ref{lem:spans} gives an increment of modulus at least $B_1 = Q - D - 2k - 8$; comparing it with the outer increment of modulus $\ge B_0$ costs at most $D + 4b$ by~\eqref{eq:lift} and nearby~\eqref{eq:crossmod}, and $B_0 + B_1 > D + 4b$ even with $L = 9$, so it also has sign $\sigma$.
+
+Extend the lift to all mesh labels (and periodically mod $H$) by
+\[
+  V(s) = F(s), \qquad V(s - Q) = G(s) - \sigma W/2, \qquad V(t + H) = V(t) + \sigma W,
+\]
+so $V(t) \equiv x_t \pmod W$. Mark the initial vertex $+$ and the final vertex $-$. In the ordered list of the initial vertex, all marked body rows, and the final vertex, pick a consecutive $+$ mark followed by a $-$ mark. The \emph{entrance vertex} is just after the entrance mark, and the \emph{exit vertex} is just before the exit mark (vertex marks contribute no row). The \emph{block} consists of the rows strictly between the two marks (possibly empty); every block row satisfies $|d - H| > T$. At an initial vertex mark set $x_t = V(t) = w + t$, $W = H$, $k = 0$, $\sigma = +1$.
+
+\paragraph{Counting identity.}
+On the block let $K$ count up-bits on rows with $d > H$. For any two forward paths with common nonincreasing up-bits and gaps in $(h_*, N - h_*)$ ($h_* = Q - T/2 = 3395$),
+\begin{equation}\label{eq:count}
+  [X_{\mathrm{end}} > Y_{\mathrm{end}}] - [X_{\mathrm{start}} > Y_{\mathrm{start}}]
+  = K(X) - K(Y),
+\end{equation}
+because small block rows have $d < H - T = 2h_*$ and cannot cross, while on large block rows ($d > H + T = N - 2h_*$) differing moves point inward and failure to cross would require old gap $> d + h_* > N - h_*$. For ordinary forward greedy versus ordinary backward greedy, only the lower bound $> h_*$ is needed by the threshold calculation in \S\ref{sec:refs}. Empty blocks satisfy~\eqref{eq:count} trivially.
+
+\section{Odd cycles force a small exit deviation}\label{sec:odd}
+
+\begin{theorem}\label{thm:exitclose}
+Either the exit mark is the final vertex, or the exit row satisfies $-20 < d - H \le 23$.
+\end{theorem}
+
+\begin{proof}
+Suppose to the contrary that the exit mark is a row with $d > H + 23$ (Lemma~\ref{lem:short} excludes $d \le H - 20$). Count descents (edges where the next height is strictly smaller) on both odd cycles of \S\ref{sec:nearhalf} at the entrance and exit vertices \emph{on the fixed tracks}. By~\eqref{eq:sep}, all successor distances on the block lie in $(q - 9, N - q + 9) \subset (h_*, N - h_*)$, so summing~\eqref{eq:count} around each cycle preserves its number of descents.
+
+At either row mark, call a successor edge \emph{long} if its ordinary distance at the counted vertex exceeds $W$, and let $J$ be the number of long increases minus long decreases. We claim the descent count at a mark of sign $\sigma$ is
+\begin{equation}\label{eq:descent}
+  (M - \sigma)/2 + J.
+\end{equation}
+Consider the increments of $V$ along the positive cycle steps. On each opposite-sign edge the half parameters differ by $1$, so the $V$-increment is $\sigma W/2$ plus an error of modulus at most $1 + b$ by~\eqref{eq:crossmod}. On the exception, the positive cycle uses $F(Q - 2) - F(2)$ and the negative cycle uses $G(Q - 2) - G(2)$, both of sign $\sigma$ and modulus in $[331, Q - 4 + 2b]$. Thus every increment lies strictly in $(0, W)$ (for $\sigma = +1$) or $(-W, 0)$ (for $\sigma = -1$), with boundary margin at least $331$. Adding $W$ to every increment when $\sigma = -1$ produces $M$ positive increments summing to $(M - \sigma)W/2$. If the projection and tracked up-bits at a vertex are $i, j \in \{0, 1\}$, then the pre-row height is $x + u - id$ and the post-row height is $x + (j - i)d$. Replacing $d$ by $W$ changes each vertex by at most $|d - W| \le 40$ (since $\tau > -20$), so the edge increment shifts by at most $80 < 331$ (telescoping to $0$ around the cycle). Thus each actual height increment equals a number strictly in $(0, W)$ plus $m_e W$ with $m_e \in \{0, -1, 1, -2\}$ for short increase, short decrease, long increase, and long decrease, respectively (as $|{\text{increment}}| \le N \le 2W$). Summing $m_e$ around the cycle gives~\eqref{eq:descent}. An initial entrance has $J = 0$ and the positive count by the same calculation with $V(t) = w + t$.
+
+\emph{Long edges at the entrance.} A long post-row edge retains its pre-row gap $s_0 > W$ via equal steps (inward steps give at most $W$). Write $p > z$ for its inputs. If both went up, then $p > W - H = k \ge 0$ is strictly positive, so by Lemma~\ref{lem:commonrule} there is a forced up at some height $y \ge p$ (with label $t_y$ and parameter $\kappa_y$). Since $y \ge p > W - H \ge u - H$, down is legal at $y$, so its own reference lies above $y$ moving up with $g + d > N - \kappa_y$ and $y + g + v \le H$, yielding
+\begin{equation}\label{eq:forcedup}
+  p \le y < u - H + \kappa_y, \qquad 0 < s_0 - d < \kappa_y - v \le U.
+\end{equation}
+For both down, reflecting heights, labels, references, and moves gives the symmetric bound (nonzero forcing is symmetric).
+
+An opposite-sign edge cannot survive this way: its smaller modulus is $\le (Q + 1)/2 \le Q - 10$, and both inward moves are legal since $s_0 > d$. If the smaller label's inward move violated control, its reference would have gap $\le N - s_0$, forcing $s_0 - d < \kappa_{\mathrm{small}} \le (Q + 1)/2 + 2$, contradicting $s_0 - d > Q - 1 - 9$ from~\eqref{eq:bridge}. Thus its inward move is controlled with $L = 4$, giving $s_0 - d > Q - 5 \ge U$, contradicting~\eqref{eq:forcedup}.
+
+In a surviving exception with both up, the large label must be higher: otherwise the lower large label took its controlled inward move (up), giving $s_0 - d > q - 9$ by~\eqref{eq:bridge}, whence $p > \tau + q - 9$, $\kappa_y > q - 9$, $|t_y| > q - 11$, and $y - p < 8$, contradicting the \emph{lower} bound in~\eqref{eq:sep} against the small label ($\rho > q - 13$). With the large label higher, the small label went up and must end outer, since a central suffix gives $s_0 - d > q - 2r \ge U$, contradicting~\eqref{eq:forcedup}. Reflection handles both down (large label lower, small label outer). Consequently, long increases on both cycles at the entrance are impossible: one requires a positive height moving up and the other a negative height moving down, violating the common nonincreasing rule.
+
+\emph{Long edges at the exit.} Here $W = d > H + 23$. Opposite-sign edges and cross-cycle antipodes are short by~\eqref{eq:sep} and~\eqref{eq:bridge}, since if $s_0 > d$ then $Q - 10 < s_0 - d < N - (Q - 1) + 4 - d$, forcing $d < H + 15 < H + 23$. Their short distances are $< d - \rho + 9$. In a long exception, projection steps are both inward (as $s_0 > d = W$), so~\eqref{eq:projsep} and~\eqref{eq:sep} (using strict $d > H + 23$) give
+\begin{equation}\label{eq:exitexc}
+  q - 2\tau - 17 < s_0 - d < N - q + 9 - d < q - 6.
+\end{equation}
+Either inward move is legal, and the small label taking its inward move with any strip continuation must end outer, since a central suffix gives $s_0 - d > q - 4$ by~\eqref{eq:suffixtest}.
+
+By~\eqref{eq:descent}, $J_{\mathrm{entrance}} - J_{\mathrm{exit}} = 1$ with $J \in \{-1, 0, 1\}$ on each cycle. Since both cycles cannot have long increases at the entrance, at least one has a long decrease at the exit. Reflecting the argument if necessary (negating heights and labels and swapping moves, which swaps the two cycles, reverses edges, and preserves increases/decreases without altering the nonzero-height forcing and local bounds already proved), assume the negative cycle has a long decrease at the exit. Let $p > z$ be the heights of the large ($-Q + 2$) and small ($-2$) negative labels at the exit vertex, so $s_0 = p - z > d$. We construct a strip path $S$ from label $2$ ending on its outer branch such that
+\begin{equation}\label{eq:extrapath}
+  |p - u - S_{\mathrm{after}}| \le d < N - Q.
+\end{equation}
+If the positive cycle also has a long decrease at the exit, take its small label ($2$) down at the exit row and continue legally; it ends outer by~\eqref{eq:exitexc}, and its gap in~\eqref{eq:extrapath} equals the short antipodal gap $< d - Q + 9 < d$. Otherwise the positive cycle has a long increase at the entrance, so its tracked small label $S$ already ends outer. Writing $s$ and $l$ for the exit heights of $2$ and $Q - 2$, we must have $s < p$: equality violates~\eqref{eq:sep}, and $s > p$ would yield
+\[
+  s - l = (s - p) + (p - z) + (z - l) > (Q - 4) + (d + q - 2\tau - 17) - (d - Q + 9) = 3Q - 2\tau - 34 > d,
+\]
+contradicting shortness of the positive cycle at the exit (using $L = 4$ for label $2$ as suffix in $s - p$). Hence $0 < p - s < d - Q + 9 < d$, so after the two moves the gap is $p - s$ or $d - (p - s)$, proving~\eqref{eq:extrapath}.
+
+Now take label $t = -Q + 2$ down from $p$ and follow $S$ whenever legal. Write $S_n = H - 2 + \xi$ with $-f < \xi \le 2$. At every subsequent vertex (including right after the exit row),~\eqref{eq:splice} gives gap $> m_\xi := Q + \min(\xi - r, -f - \xi) \in [Q - 4, Q]$. By~\eqref{eq:extrapath}, the first gap is $< N - m_\xi$, and this upper bound persists by inward moves (holding immediately if the exit row is the last body row). Thus the final height $Y$ satisfies
+\[
+  Y > S_n - N + m_\xi = -Q - 2 + \min(2\xi - r, -f) > -Q - 6
+\]
+(as $2f + r < 4$). By the endpoint alternatives, $Y$ is either central or satisfies $Y < -Q - 2 + f$. Bridging the small negative prefix ($-2$) from $z$ with up into this suffix gives $s_0 - d > q - 4$ in the central case by~\eqref{eq:suffixtest}, and $Q + 4 - f < |Y - 2| < Q + 8$ in the outer case, giving $s_0 - d > Q - 10 = q - 6$ by~\eqref{eq:splice}. Both contradict~\eqref{eq:exitexc}.
+\end{proof}
+
+\section{Exit inversion and the 26-label even grid}\label{sec:exit}
+
+By Theorem~\ref{thm:exitclose}, either the exit is the final vertex or $k = |\tau| \le 23$ with $\tau > -20$.
+
+\paragraph{A sign with smaller loss.}
+At any marked row, if an inner label's projected up violates control, its input is forced down; if a projected down violates control, its input is forced up. Because projection takes up below $p_0$ and down at or above $p_0$, both cannot occur simultaneously (contradicting Lemma~\ref{lem:commonrule}). Set $\gamma = +1$ if no inner projected up violates control, and $\gamma = -1$ otherwise (so no inner projected down violates control).
+
+For a positive inner label, suppose a projected down step loses control: then the point sits below $P_-$ with gap $g > N - \kappa$. Follow $P_-$ whenever legal. Any reversal of order on an inward step of size $d' \le N$ leaves gap $d' - g < \kappa \le N - \kappa$, restoring control immediately; if order never reverses, the terminal gap below $P_{-,n}$ is at most $A < 4 < N - \kappa$, so control still returns at or before vertex $n$. Reflecting for negative labels, every inner label with $\sgn(t) = \gamma$ admits a strip suffix from its projected height $x_t$ with loss $4$ in~\eqref{eq:suffixtest}.
+
+\begin{lemma}[Exit inversion]\label{lem:exitinv}
+There exist a phase $C \in \R$ and a sign $\gamma \in \{+1, -1\}$ such that for every inner mesh label $t$ and every representative $y \equiv C - t \pmod H$ with $142 \le |y| \le H - 142$, there is a strip suffix from the exit vertex usable against the exact antipodal prefix with total loss (start mismatch plus suffix loss) strictly less than $\ell = 141$, and strictly less than $\ell_g = 91$ whenever $\sgn(t) = \gamma$ or $\sgn(y) = \gamma$.
+\end{lemma}
+
+\begin{proof}
+At the final vertex set $C = 0$, $\gamma = +1$, and take the empty suffix at $y$ (loss $2$). For a row exit ($k \le 23$, $\sigma = -1$, inner $b = k/2 + 4$), let $Y_0 \in \{F, G\}$ be the lift giving a decrease of at least $Q - 20 - 2k - 8$ on $[10, Q - 10]$ by Lemma~\ref{lem:spans}. Because $2(Q - 20) + 4b = 7976 + 2k < 8000 + k = W$ (margin $24 - k \ge 1$, using the inner $b = k/2 + 4$ in~\eqref{eq:lift}),~\eqref{eq:crossmod} holds on the real line for all inner pairs. Comparing any $Y \in \{F, G\}$ at $s \in [10, Q - 10]$ against $Y_0(10)$ and $Y_0(Q - 10)$ yields
+\[
+  Y_0(10) + 10 - 2b \le Y(s) + s \le Y_0(Q - 10) + Q - 10 + 2b,
+\]
+an interval of length at most $2k + 8 + 4b$. Scaling by $H/W$ adds $(1 - H/W)s$ of range $< k/2$, so all values $(H/W)Y(s) + s$ lie in an interval of radius at most $E_z = k + 4 + 2b + k/4 = \frac{9}{4}k + 12$. Its center gives a common phase $C$ for $(H/W)x_t + t \pmod H$.
+
+Set $l = x_t + u$. For $\tau \ge 0$ put $z_0 = H(l - p_0)/W$ and $p_* = p_0$; for $\tau < 0$ put $z_0 = H(l + k)/W$ and $p_* = 0$. By~\eqref{eq:projint}, $z_0 \in [0, H]$. Absorbing the constant offset into $C$ gives $\rho(z_0 + p_* + t - C) \le E_z$. Since $|p_*| + E_z \le 347/4 < 142$ and $142 \le |y| \le H - 142$, $z_0 + p_*$ lies within $E_z$ of $y$ (if $y > 0$) or $y + H$ (if $y < 0$), with no other integer translate possible. Choose preimage $l$ when $y > 0$ (stepping down by $-u$ to $x_t$) and $l - d$ when $y < 0$ (stepping up by $+v$ to $x_t$). In both cases the start differs from $z_0 + p_*$ (resp.\ $z_0 + p_* - H$) by at most $k$ (specifically $kz_0/H$ or $k(z_0/H - 1)$), so its distance to $y$ is at most $E_z + k \le 347/4 < 142$, ensuring it lies in $I$. Appending the continuation from~\eqref{eq:projsep} yields total loss at most
+\begin{equation}\label{eq:exitloss}
+  E_z + k + 2k + 8 = \tfrac{21}{4}k + 20 \le \tfrac{563}{4} < 141 = \ell.
+\end{equation}
+If $\sgn(t) = \gamma$, the recovery argument above replaces $2k + 8$ by $4$. If $\sgn(y) = \gamma$ (say $\gamma = +1, y > 0$), then either projection took down---so $l = x_t + u$ is the actual controlled input before the exit row, allowing the original controlled continuation directly---or projection took up, which preserved control by definition of $\gamma = +1$, allowing $-u$ from $l$ into $x_t$ followed by controlled continuation. Exchanging moves handles $\gamma = -1, y < 0$. In both cases the total loss is at most $E_z + k + 4 \le 363/4 < 91 = \ell_g$.
+\end{proof}
+
+\paragraph{Even grid, backward tests, and flags.}
+Choose $\theta \in [142, 164]$ such that the $2m = 26$ labels ($m = 13$, $D = Q/13 = 4000/13$) defined by $B_i \equiv C - t_i \pmod H$ with
+\[
+  B_i \in \{\theta + jD,\, -Q + \theta + jD : 0 \le j < 13\} \subset [-Q, Q)
+\]
+all lie on the inner $1/13$-mesh (take $\theta_0 \in [142, 142 + 1/13)$ congruent to $C \bmod 1/13$ and choose $\theta \in \{\theta_0, \theta_0 + 21\}$ avoiding distance $10$ from $C \bmod D$, possible since $20 < 21 < D - 20$ and $D - 164 > 142$). Order them in increasing circular $t$ order (decreasing $B$), writing $i'$ for the antipode ($13$ steps ahead).
+
+Let $x_i$ be the entrance projected positions (or original starts at an initial entrance), and run ordinary forward greedy with fixed deterministic ties through the block, ending at $z_i$ with large-row up-count $K_i$. Put $y_i^\pm = B_i \pm Q$ (both satisfy $|y_i^\pm| \in [142, H - 142]$), and for $s \in \{+1, -1\}$ set
+\[
+  \lambda_i^s = \begin{cases}
+    \ell_g & \text{if } s = \gamma \text{ or } \sgn(t_{i'}) = \gamma,\\
+    \ell & \text{otherwise}.
+  \end{cases}
+\]
+By two-join splicing~\eqref{eq:splice} and Lemma~\ref{lem:exitinv}, against any strip segment on the block ending at $y \in I$ (either a backward greedy path or the tail of another forward path), the gap from track $i$ at every block vertex exceeds
+\begin{equation}\label{eq:seg}
+  Q - \lambda_i^s - |y - y_i^s|.
+\end{equation}
+For an ordinary backward greedy path $G$ ending at $y$ and starting at $g$, whenever $\lambda_i^s + |y - y_i^s| \le T/2$,~\eqref{eq:count} yields
+\begin{equation}\label{eq:bwdtest}
+  [z_i > y] - [x_i > g] = K_i - K(G).
+\end{equation}
+In a shared test, $y$ and $G$ are fixed while each index $i$ uses its own exact antipodal suffix and pays only $|y - y_i^s|$.
+
+Testing $z_i$ at $y_i^\pm$ leaves two disjoint alternatives ($A_i = |B_i|$), defining a binary flag $o_i \in \{0, 1\}$:
+\begin{equation}\label{eq:flags}
+  \begin{aligned}
+    o_i = 0 \text{ (central)} &: \quad |z_i - B_i| \le \ell,\\
+    o_i = 1 \text{ (outer)}   &: \quad z_i = \sgn(B_i)(-H + \beta_i), \quad 0 \le \beta_i \le A_i + \ell,
+  \end{aligned}
+\end{equation}
+since $A_i \ge 142 > \ell$ pushes the opposite outer ray outside $I$.
+
+\paragraph{Forward comparisons and sharper outer-pair bounds.}
+For exact antipodes $i, j$, the gap throughout exceeds $Q - 2\ell > h_*$: if one is central, apply~\eqref{eq:seg} to its end; if both are outer, $A_i + A_j = Q$ and~\eqref{eq:seg} gives lower bound $l_0 = Q - \ell - \min(|A_i - \beta_i|, |A_j - \beta_j|) \in [Q/2 - \ell, Q]$. Since the initial gap is $\le W < N - Q$, inward moves propagate $N - l_0$ to the end $N - \beta_i - \beta_j < N - l_0$, forcing $\beta_i + \beta_j > l_0$ and hence $l_0 \ge Q - 2\ell$. Thus~\eqref{eq:count} applies to exact antipodes (and more generally to any two forward greedy paths whose~\eqref{eq:seg} lower bound is at least $h_*$, since $W < N - h_*$ propagates by inward moves).
+
+When both $i, j$ are outer, set $s = -\sgn(B_i)$. Testing at $y_i^s$ gives $\beta_i \le A_i + \lambda_i^s$, while the outer ideal for $i$ is $y_j^s$. Applying~\eqref{eq:seg} from prefix $j$ to tail $i$ gives lower bound $l_j = Q - \lambda_j^s - |A_i - \beta_i| \ge 1$ (since $A_i \le Q - 142$, $\beta_i - A_i \le 141$). Propagating $N - l_j$ to $\beta_i + \beta_j > l_j$ yields $A_j - \beta_j < \lambda_j^s + (\beta_i - A_i) + |\beta_i - A_i| \le \lambda_j^s + 2\lambda_i^s$ (and $\beta_j - A_j \le \ell \le 3\ell_g$), so
+\begin{equation}\label{eq:outertight}
+  |\beta_j - A_j| \le \lambda_j^s + 2\lambda_i^s \le
+  \begin{cases}
+    273 & (s = \gamma),\\
+    373 & (s \ne \gamma),
+  \end{cases}
+\end{equation}
+using $3 \cdot 91 = 273$ and $2 \cdot 141 + 91 = 373$ (for $s \ne \gamma$, one of $t_i, t_j$ has sign $\gamma$).
+
+\section{Adjacent edges and localization}\label{sec:adj}
+
+Let $\Delta$ denote next minus current around the $26$-cycle. Using the entrance lift $V$ ($\sigma = +1$), write $r_i$ for its increment over the positive step $D$ (including the period at wrap) and define integers $a_i, k_i$ by
+\[
+  \Delta x_i = r_i + W a_i, \qquad k_i = \Delta K_i + a_i.
+\]
+Since $\sum r_i = W$, we have $\sum k_i = \sum a_i = -1$. On one label half $|r_i| \le D + 2b$; across a label cut, Lemma~\ref{lem:spans} on inner endpoints ($s_1 - s_0 = Q - D$) and~\eqref{eq:lift} with $b = k/2 + 4$ give
+\begin{equation}\label{eq:rbound}
+  D + k/2 - 3b \le r_i \le D + 3k + 12 \quad (\text{across a cut}),
+  \qquad |r_i| \le R_* = D + 3T + 12 < Q - 4.
+\end{equation}
+More generally, over any positive arc of length $s < Q$ between grid points, the $V$-increment is at most $s + 5k + 65$ (using~\eqref{eq:lift} on one half, and comparing against $B_0$ at $2, Q - 2$ across a label cut).
+
+Hence $a_i \in \{-1, 0, 1\}$. Call $a_i \ne 0$ a \emph{jump} ($|\Delta x_i| \ge W - R_* > Q + k + 4$). Since exact antipodal entrance distances lie in $[Q - 4, Q + k + 4]$ by~\eqref{eq:oppproj}, two antipodal edges cannot both jump (equal directions put two starting antipodes within $R_*$; opposite directions make the sum of two antipodal gaps exceed $2(Q + k + 4)$). For any fixed antipodal partner of either endpoint, the change of $[x > x_{\mathrm{partner}}]$ equals $a_i$; for the paired indicator $F_i^* = [z_i > z_{i'}]$, the entrance indicator changes by $a_i - a_{i'}$, so~\eqref{eq:count} gives
+\begin{equation}\label{eq:paired}
+  k_i - k_{i'} = \Delta F_i^*.
+\end{equation}
+For any shared backward test~\eqref{eq:bwdtest}, setting $b_i = \Delta[x > g]$ yields
+\begin{equation}\label{eq:bwdid}
+  k_i = \Delta[z > y] + a_i - b_i, \qquad b_i \in \{0, a_i\},
+\end{equation}
+since a straddle requires $|\Delta x_i| > 2h_* > R_*$. If a valid forward comparison holds to the fixed antipode of either endpoint, $k_i = \Delta[z > z_{\mathrm{partner}}]$. All of these identities extend to subedges with inner mesh endpoints, with $a_i$ and $k_i$ additive under subdivision.
+
+On each edge interior to an open $B$ half and on the zero cut, take the midpoints of the two lower and two upper tests (each costing $\le \ell + D/2 < T/2$). In lower, upper order, the indicators of a point are
+\begin{equation}\label{eq:indpair}
+  (0, 0) \text{ for } B > 0\text{ outer}, \qquad
+  (1, 0) \text{ for central}, \qquad
+  (1, 1) \text{ for } B < 0\text{ outer},
+\end{equation}
+which remain valid whenever either test moves by $< Q - \ell$ within $I$. On the $Q$ cut ($-Q^+$ to $+Q^-$), the midpoint of the near-zero tests has indicator $[z > 0]$.
+
+Call an edge \emph{strong} if $|\Delta x_i| > H - w_1$ ($w_1 = 590$). Every nonzero straddle on these local tests is strong by~\eqref{eq:seg} since $D + 2\ell < w_1$. Any flag change in an open half or across zero forces such a straddle (so is strong and a jump), and every nonjump interior edge has $k_i = 0$. Since $F_i^* = (1 - o_i)(1 - o_{i'})$ for $B_i > 0$ and $1 - (1 - o_i)(1 - o_{i'})$ for $B_i < 0$,~\eqref{eq:paired} gives on interior edges: $k_i = -\Delta o$ (positive half) or $+\Delta o$ (negative half) if the partner is central, and $0$ if the partner is outer.
+
+\begin{lemma}[Localization]\label{lem:loc}
+All strong edges lie in full inside a single closed grid arc $J'$ of length
+\begin{equation}\label{eq:Jarc}
+  |J'| \le A_* + 2D < Q,
+\end{equation}
+at most $7$ grid steps ($7D \le A_* + 2D < 8D$). Moreover, midpoints of any two strong edges have circular distance at most $A_* + D$, improved to $A_*$ for two jumps in the same direction.
+\end{lemma}
+
+\begin{proof}
+At an initial entrance only the wrap can be strong. Otherwise consider the entrance row, and set $K_0 = w_1 - D + 4 > 20$.
+\begin{itemize}
+  \item If $k \le K_0$, every higher projected endpoint of a strong edge lies within $k + w_1$ of the upper end of~\eqref{eq:projint}; by~\eqref{eq:projsep}, pairwise label distances are $\le 3k + w_1 + 8 \le A_*$, and passing to midpoints adds $0$ (same direction) or $\le D$ (opposite).
+  \item If $k > K_0$, then $\tau = k$ strictly (as $\tau > -20$). A strong edge cannot have its higher output using down and its lower using up, as their jointly tracked inputs would differ by $> H - w_1 + d > N - D + 4$ (strict by $k > K_0$), contradicting~\eqref{eq:sep}. If the higher output used up and the lower down, their inputs straddle $p_0$ within distance $< \tau + w_1$; two up steps put the higher input in $[-w_1, p_0]$, and two down steps put the lower input in $[p_0, w_1]$. Comparing two higher-up inputs in $[p_0 - \tau - w_1, p_0]$ or two lower-down inputs in $[p_0, p_0 + \tau + w_1]$ via~\eqref{eq:sep} gives label distance $\le T + w_1 + 4 = A_*$. Comparing a two-up edge with a two-down edge compares the higher input of the first and lower of the second (distance $\le 2w_1$), giving midpoint distance $\le 2w_1 + 4 + D < A_*$.
+\end{itemize}
+Putting $B_{\mathrm{span}} = A_* + D$, since $3B_{\mathrm{span}} < H$, lifting the midpoints around one of them yields span $\le B_{\mathrm{span}}$, and enlarging by $D/2$ on each side gives $J'$.
+\end{proof}
+
+\section{The cuts and the three-edge contradiction}\label{sec:cuts}
+
+Denote the four cut-adjacent flags by $a, p, n_0, b$ in the order $a \dots p$ ($Q$ down to $0^+$) and $n_0 \dots b$ ($0^-$ down to $-Q$), and write $k_0, k_Q$ for the contributions of the zero cut ($p \to n_0$) and $Q$ cut ($b \to a$). These edges are antipodal ($a$ with $n_0$, $p$ with $b$), so~\eqref{eq:paired} becomes
+\begin{equation}\label{eq:cutid}
+  k_0 - k_Q = 1 - (1 - n_0)(1 - a) - (1 - p)(1 - b).
+\end{equation}
+At least one cut is a nonjump: if the $Q$ cut is a nonjump then $k_Q = 1 - a - b$ by~\eqref{eq:bwdid}; if the zero cut is a nonjump then $p = n_0 = k_0$ by~\eqref{eq:indpair}.
+
+\begin{lemma}[All-outer test]\label{lem:allouter}
+If $a = p = n_0 = b = 1$, then $k_0 \ne 0$.
+\end{lemma}
+
+\begin{proof}
+Suppose $a = p = n_0 = b = 1$ and $k_0 = 0$. Write $E_s = 273$ ($s = \gamma$) and $373$ ($s \ne \gamma$). Applying~\eqref{eq:outertight} to $(p, b)$ and $(n_0, a)$ yields
+\[
+  |z_b - (Q + \theta)| \le E_-, \qquad |z_a - (-Q + \theta - D)| \le E_+.
+\]
+Insert an inner mesh label on the edge $p \to n_0$ with residue $B_*$ within $11$ of $B_c = \theta - D/2 + 25\gamma$ (choosing from two candidates $21$ apart as in \S\ref{sec:exit}). Then $|B_*| \le 50$, so $\theta - D < B_* < \theta$ and $B_* \pm Q$ satisfy Lemma~\ref{lem:exitinv}. Run ordinary forward greedy from its entrance projection to $z_*$. Compare the subedge $p \to *$ to fixed partner $b$ and $* \to n_0$ to fixed partner $a$ via~\eqref{eq:seg} (with $L_s = 91$ for $s = \gamma$, $141$ otherwise). The two losses are bounded by
+\[
+  L_+ + E_- + (\theta - B_*) \le L_+ + E_- + D/2 + 11 - 25\gamma,
+  \qquad
+  L_- + E_+ + (B_* - \theta + D) \le L_- + E_+ + D/2 + 11 + 25\gamma.
+\]
+For either sign $\gamma = \pm 1$, both constant terms equalize at $439$, giving total loss $\le 439 + D/2 + 11 = 605 - 15/13 < T/2$. Thus~\eqref{eq:count} applies to both subedges.
+
+Since $z_p < z_b$ and $z_{n_0} > z_a$ by~\eqref{eq:flags}, the fixed-partner rule gives subedge contributions $[z_* > z_b]$ and $1 - [z_* > z_a]$. Additivity and $k_0 = 0$ force both to vanish, so $z_a < z_* < z_b$. This confines $z_*$ strictly between its own two tests $B_* \pm Q$: going beyond either would require distance $> Q - \ell$ by~\eqref{eq:seg}, whereas $z_a$ and $z_b$ lie within $D + E_\pm + (\theta - B_*) < Q - \ell$ of $B_* \pm Q$ (as $E_\pm \le 373$). Hence the indicator pairs at $(p, *, n_0)$ are $(0, 0), (1, 0), (1, 1)$, unchanged at the subedge midpoint tests. Applying~\eqref{eq:bwdid} with zero contribution to each subedge forces $a = -1$ on each subedge, so $a_0 = -2$ by additivity, contradicting $a_0 \in \{-1, 0, 1\}$.
+\end{proof}
+
+Read $J'$ in $B$ coordinates. Since $|J'| < Q$, if $Q \in J'$ then the zero cut is outside $J'$ so $p = n_0 = c$ and all partners of interior changes have flag $c$; if $Q \notin J'$, all partners of positive interior changes have flag $b$ and of negative changes have flag $a$. Summing interior contributions with~\eqref{eq:cutid} yields Table~\ref{tab:totals} (writing $p = n_0 = c$ when the zero cut is a nonjump).
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llll}
+\toprule
+Location & Interior sum & Total if $Q$ nonjump & Total if zero nonjump \\
+\midrule
+$Q \in J'$ & $(1 - c)(a + b - 2c)$ &
+\begin{tabular}[t]{@{}l@{}}$1$ ($c = 0$),\\ $3 - 2(a + b)$ ($c = 1$)\end{tabular} & $1$ \\[2.2ex]
+$Q \notin J'$ & $(a - p)(1 - b) + (b - n_0)(1 - a)$ & $1 - 2ab$ &
+\begin{tabular}[t]{@{}l@{}}$1 - 2ab$ ($c = 0$),\\ $1 - 2(1 - a)(1 - b)$ ($c = 1$)\end{tabular} \\
+\bottomrule
+\end{tabular}
+\caption{Total $\sum k_i$ across all cut locations and flag assignments.}\label{tab:totals}
+\end{table}
+
+Imposing $\sum k_i = -1$ and excluding $a = p = n_0 = b = 1, k_0 = 0$ by Lemma~\ref{lem:allouter} eliminates $Q \in J'$ and leaves only two cases (both with $Q \notin J'$):
+\begin{itemize}
+  \item \emph{Central run:} $a = b = 1$, $k_0 = 0$, at least one of $p, n_0$ is $0$, and all interior $k_i = 0$. Take the maximal consecutive central run meeting the zero cut.
+  \item \emph{Outer run:} $a = b = 0$, $p = n_0 = 1$, $k_0 = 1$ (zero cut is a nonjump). Take the maximal consecutive outer run across zero; its two boundary edges have central partners and contribution $-1$.
+\end{itemize}
+Both runs are bounded on both sides by flag changes inside $J'$. On the entering and leaving boundary edges, solving~\eqref{eq:bwdid} with $b_i \in \{0, a_i\}$ yields $a_i = -1$ in every case (for the central run: $k_i = 0$, test changes $+1$ and $0$, forcing $b_i = 0$ on the changing test and $b_i = -1$ on the unchanged test; for the outer run: $k_i = -1$, test changes $-1$ and $0$, forcing $b_i = -1$ on the changing test and $b_i = 0$ on the unchanged test). Hence both boundary edges are strong drops.
+
+Between these two drops there must exist a rise $a_i = +1$. Otherwise, summing from just before the first drop through the second gives $\sum a_i \le -2$, hence $\sum r_i \ge W$ by the entrance span, whereas the whole arc $J'$ has length at most $A_* + 2D$ and the longer-arc estimate in \S\ref{sec:adj} gives
+\[
+  \sum r_i \le A_* + 2D + 5k + 65 < H + k = W
+  \qquad (\text{since } A_* + 2D + 4T + 65 < H).
+\]
+On this rise, both local test changes equal $k_i$ (zero on interior edges, and $1$ on the zero cut inside the outer run if it occurred there, though the zero cut is a nonjump in the outer run), so~\eqref{eq:bwdid} forces $b_i = +1$ on both local tests; thus the rise is strong too.
+
+By Lemma~\ref{lem:loc}, the two drops have midpoints at distance at most $A_* < 6D$ along $J'$, hence at most $5$ grid steps apart, so the intervening rise has midpoint within $2$ grid steps of one drop. Choose the test (lower or upper) having $b_i = 0$ on that drop, and run \emph{one} backward greedy path $G^*$ ending at the midpoint of the range of the four corresponding test heights $B_i \pm Q$ on the drop and rise. Each differs from that midpoint by at most $(2D + D)/2 = 3D/2$, and
+\begin{equation}\label{eq:shared}
+  \frac{3}{2}D + \ell = \frac{7833}{13} = 605 - \frac{32}{13} < \frac{T}{2}.
+\end{equation}
+Thus~\eqref{eq:seg},~\eqref{eq:bwdtest}, and~\eqref{eq:indpair} apply with unchanged endpoint indicators, so~\eqref{eq:bwdid} forces the initial position $g^*$ of $G^*$ to straddle the rise ($b_{\mathrm{rise}} = +1$) at gaps $> h_* = 3395$ while \emph{not} straddling the drop ($b_{\mathrm{drop}} = 0$). However, all lower endpoints of strong edges lie within $k + w_1 \le 1800 < h_*$ of the lower end of~\eqref{eq:projint} (or $[w - Q, w + Q]$ at an initial entrance) and all higher endpoints within $k + w_1$ of the upper end, so $g^*$ must lie strictly between the drop endpoints as well. This contradiction completes the proof of Theorem~\ref{thm:main}. \qed
+
+\section{Formal verification in Lean~4}\label{sec:lean}
+
+Theorem~\ref{thm:main} has been formally verified end-to-end in Lean~4.36.0 with Mathlib~\texttt{v4.36.0} (8{,}400 lines across 10 files, zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, zero custom axioms, zero warnings). The standalone verification file \texttt{Verify.lean} states the theorem directly using only standard Mathlib types (\texttt{Nat}, \texttt{Fin}, \texttt{Real}, \texttt{Finset.sum}) and confirms via \texttt{\#print axioms} that the proof depends exclusively on the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. An accompanying Python script (\texttt{scripts/verify\_arithmetic.py}) independently checks all 173{,}610 exact rational inequalities and finite case splits in the parameter ledger.
+
+\paragraph{Acknowledgments.}
+This work was prepared with AI assistance (research exploration, proof discovery, independent adversarial auditing, and Lean~4 formalization); all mathematical steps and formal verification outputs were directed, reviewed, and verified by the author.
+
+\begin{thebibliography}{9}
+
+\bibitem{Dau22}
+K.~D\"aubel,
+\emph{An improved upper bound for the ring loading problem},
+SIAM J.\ Discrete Math.\ \textbf{36} (2022), no.~2, 859--872;
+\texttt{arXiv:1904.02119}.
+
+\bibitem{GGSTW25}
+B.~Georgiev, J.~G\'omez-Serrano, T.~Tao, and A.~Z.~Wagner,
+\emph{Mathematical exploration and discovery at scale},
+\texttt{arXiv:2511.02864} (2025).
+
+\bibitem{Mak26}
+Maks23,
+\emph{Problem 61 (Ring Loading): new lower bound $C \ge 9/8$},
+AlphaEvolve Problem Repository, Issue \#12 (8 Oct 2026).
+
+\bibitem{Ngu26}
+T.~V.~Nguyen,
+\emph{The $9/8$ lower bound for ring loading: an independent rediscovery with exact proofs} (2026).
+
+\bibitem{OptProbs}
+T.~Tao et al.,
+\emph{Optimization Problems Repository: Constant $C_{95}$},
+\url{https://teorth.github.io/optimizationproblems/constants/95a.html}.
+
+\bibitem{SSW98}
+A.~Schrijver, P.~Seymour, and P.~Winkler,
+\emph{The ring loading problem},
+SIAM J.\ Discrete Math.\ \textbf{11} (1998), no.~1, 1--14.
+
+\bibitem{Sku16}
+M.~Skutella,
+\emph{A note on the ring loading problem},
+SIAM J.\ Discrete Math.\ \textbf{30} (2016), no.~1, 327--342.
+
+\bibitem{Und26}
+F.~Unda,
+\emph{An upper bound of $L^* + \frac{5}{4}D$ for the ring loading problem},
+\texttt{arXiv:2612.08877} (5 Dec 2026).
+
+\bibitem{Yad26}
+V.~Yadav,
+\emph{Problem 61 (ring loading): exact rational instance with $\alpha = 47/42$},
+AlphaEvolve Problem Repository, Issue \#11 (6 Oct 2026).
+
+\end{thebibliography}
+
+\end{document}
