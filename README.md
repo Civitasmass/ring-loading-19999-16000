@@ -1,9 +1,10 @@
 # Ring Loading Constant Upper Bound: $C_{95} \le \frac{19999}{16000}$
 
-[![Palomar](https://data.palomar-registry.org/badges/PALOMAR-2026-12-15-000068.svg)](https://palomar-registry.org/entry?id=PALOMAR-2026-12-15-000068&version=1)
+[![Hexagon](https://img.shields.io/badge/Hexagon-2612.09229v1-2563eb)](https://hexagonmath.org/2612.09229v1)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25683555.svg)](https://doi.org/10.5281/zenodo.25683555)
+[![Palomar](https://data.palomar-registry.org/badges/PALOMAR-2026-12-15-000068.svg)](https://palomar-registry.org/entry?id=PALOMAR-2026-12-15-000068&version=1)
 
-Formal Lean 4 proof and archival manuscript (archived on Zenodo at [`10.5281/zenodo.25683555`](https://doi.org/10.5281/zenodo.25683555), registered on Palomar as [`PALOMAR-2026-12-15-000068` v1](https://palomar-registry.org/entry?id=PALOMAR-2026-12-15-000068&version=1), and submitted to Hexagon as `hexagon:2612.09229`) establishing an unconditional upper bound strictly below $\frac{5}{4}$ for the Schrijver–Seymour–Winkler ring loading constant:
+Formal Lean 4 proof and published archival manuscript ([hexagon:2612.09229v1](https://hexagonmath.org/2612.09229v1), archived on Zenodo at [`10.5281/zenodo.25683555`](https://doi.org/10.5281/zenodo.25683555), and registered on Palomar as [`PALOMAR-2026-12-15-000068` v1](https://palomar-registry.org/entry?id=PALOMAR-2026-12-15-000068&version=1)) establishing an unconditional upper bound strictly below $\frac{5}{4}$ for the Schrijver–Seymour–Winkler ring loading constant:
 
 $$C_{95} \le \frac{5}{4} - \frac{1}{16000} = \frac{19999}{16000} = 1.2499375.$$
 
