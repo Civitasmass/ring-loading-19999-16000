@@ -1,9 +1,11 @@
-\documentclass[11pt]{article}
+\documentclass[11pt,letterpaper]{article}
 
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
-\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
 
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
@@ -15,15 +17,15 @@
 \newcommand{\sgn}{\operatorname{sign}}
 \newcommand{\dist}{\operatorname{dist}}
 
-\title{An Upper Bound Below $L^* + \tfrac{5}{4}D$ for the Ring Loading Problem}
-\author{Jing Qian}
-\date{December 13, 2026}
+\title{\textbf{An Upper Bound Below $L^* + \tfrac{5}{4}D$ for the Ring Loading Problem}}
+\author{Jing Qian\thanks{\raggedright ORCID: \texttt{0009-0009-2961-3648}. Source code, Lean~4 formalization, and exact rational verifier: \url{https://github.com/Civitasmass/ring-loading-19999-16000} (Palomar-verified commit \texttt{0e56915}); Palomar Registry \href{https://palomar-registry.org/entry?id=PALOMAR-2026-12-15-000068&version=1}{\texttt{PALOMAR-2026-12-15-000068}} (v1).}\\ \normalsize Independent Researcher}
+\date{December 13, 2026\\ \small (Archival preprint edition: December 27, 2026)}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-In the Ring Loading Problem, nonnegative demands between pairs of nodes on an undirected cycle must be routed unsplittably---either clockwise or counter-clockwise---so as to minimize the maximum edge load. Let $L$ and $L^*$ denote the optimal unsplittable and fractional (split) loads, and let $D$ denote the maximum demand. Improving upon the $L^* + \frac{3}{2}D$ bound of Schrijver, Seymour, and Winkler (1998), the $L^* + \frac{19}{14}D$ bound of Skutella (2016), the $L^* + \frac{13}{10}D$ bound of D\"aubel (2022), and the recent $L^* + \frac{5}{4}D$ bound of Unda (2026), we prove unconditionally that every split routing can be rounded to an unsplittable routing increasing the load on every edge by at most $\bigl(\frac{5}{4} - \frac{1}{16000}\bigr)D = \frac{19999}{16000}D$. Equivalently, the Schrijver--Seymour--Winkler ring loading constant satisfies $C_{95} \le \frac{19999}{16000} = 1.2499375$. The complete proof has been formally verified in Lean~4.36.0 with Mathlib (8{,}400 lines, zero \texttt{sorry}, standard axioms only).
+In the Ring Loading Problem, nonnegative demands between pairs of nodes on an undirected cycle must be routed unsplittably---either clockwise or counter-clockwise---so as to minimize the maximum edge load. Let $L$ and $L^*$ denote the optimal unsplittable and fractional (split) loads, and let $D$ denote the maximum demand. Improving upon the $L^* + \frac{3}{2}D$ bound of Schrijver, Seymour, and Winkler (1998), the $L^* + \frac{19}{14}D$ bound of Skutella (2016), the $L^* + \frac{13}{10}D$ bound of D\"aubel (2022), and the recent $L^* + \frac{5}{4}D$ bound of Unda (2026), we prove unconditionally that every split routing can be rounded to an unsplittable routing increasing the load on every edge by at most $\bigl(\frac{5}{4} - \frac{1}{16000}\bigr)D = \frac{19999}{16000}D$. Equivalently, the Schrijver--Seymour--Winkler ring loading constant satisfies $C_{95} \le \frac{19999}{16000} = 1.2499375$. The complete proof of the sequence discrepancy bound has been independently formalized and machine-checked in Lean~4.36.0 with Mathlib (8{,}400 lines, zero \texttt{sorry}, zero \texttt{native\_decide}, standard axioms only) and registered in the Palomar Registry (\texttt{PALOMAR-2026-12-15-000068}, v1).
 \end{abstract}
 
 \section{Introduction}
@@ -63,6 +65,9 @@ Assume for contradiction that some normalized instance (scaled so the largest ro
 \end{enumerate}
 
 The entire proof of Theorem~\ref{thm:main} has been formalized and machine-checked in Lean~4.36.0 with Mathlib (\S\ref{sec:lean}).
+
+\paragraph{Release history and subsequent developments.}
+The proof, manuscript, and MIT-licensed Lean~4 formalization were originally released on December~13, 2026 (recorded in~\cite{OptProbs}, PR~\#779) and registered in the Palomar Registry on December~15, 2026 (\texttt{PALOMAR-2026-12-15-000068}, v1) as the first unconditional upper bound strictly below $\frac{5}{4}$. Shortly after that release, Xu~\cite{Xu26a,Xu26b} ($459/368$ and $249/200$), Wei~\cite{Wei26} ($229/184$), and Du~\cite{Du26} ($56/45$) built on the present two-reference framework and MIT-licensed Lean~4 codebase to tighten the constant further. This archival edition preserves the original mathematical proof of commit~\texttt{0e56915} verbatim while recording its Palomar registration, formalization provenance, and downstream lineage.
 
 \section{Units, cuts, and reference paths}\label{sec:refs}
 
@@ -530,18 +535,27 @@ Thus~\eqref{eq:seg},~\eqref{eq:bwdtest}, and~\eqref{eq:indpair} apply with uncha
 
 \section{Formal verification in Lean~4}\label{sec:lean}
 
-Theorem~\ref{thm:main} has been formally verified end-to-end in Lean~4.36.0 with Mathlib~\texttt{v4.36.0} (8{,}400 lines across 10 files, zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, zero custom axioms, zero warnings). The standalone verification file \texttt{Verify.lean} states the theorem directly using only standard Mathlib types (\texttt{Nat}, \texttt{Fin}, \texttt{Real}, \texttt{Finset.sum}) and confirms via \texttt{\#print axioms} that the proof depends exclusively on the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. An accompanying Python script (\texttt{scripts/verify\_arithmetic.py}) independently checks all 173{,}610 exact rational inequalities and finite case splits in the parameter ledger.
+Theorem~\ref{thm:main} has been formally verified end-to-end in Lean~4.36.0 with Mathlib~\texttt{v4.36.0} (8{,}400 lines across 10 files, zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, zero custom axioms, zero warnings). The standalone verification file \texttt{Verify.lean} states the theorem directly using only standard Mathlib types (\texttt{Nat}, \texttt{Fin}, \texttt{Real}, \texttt{Finset.sum}) and confirms via \texttt{\#print axioms} that the proof depends exclusively on the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. At commit~\texttt{0e56915} of \url{https://github.com/Civitasmass/ring-loading-19999-16000}, the formalization passed full mechanical verification and is permanently registered in the Palomar Registry as \href{https://palomar-registry.org/entry?id=PALOMAR-2026-12-15-000068&version=1}{\texttt{PALOMAR-2026-12-15-000068} (version~1, trust: high)}. An accompanying Python script (\texttt{scripts/verify\_arithmetic.py}) independently checks all 173{,}610 exact rational inequalities and finite case splits in the parameter ledger.
 
-\paragraph{Acknowledgments.}
-This work was prepared with AI assistance (research exploration, proof discovery, independent adversarial auditing, and Lean~4 formalization); all mathematical steps and formal verification outputs were directed, reviewed, and verified by the author.
+\paragraph{Formalization provenance and scope.}
+The Lean~4 development in \texttt{C95/} was written entirely independently from scratch and does not reuse or adapt any Lean code from Unda's $\frac{5}{4}$ formalization~\cite{Und26}. Theorem~\ref{thm:main} (the sequence discrepancy constant bound $C_{95} \le \frac{19999}{16000}$) is mechanized end-to-end in Lean~4; Corollary~\ref{cor:ring} follows from Theorem~\ref{thm:main} via the classical uncrossing reduction of Schrijver, Seymour, and Winkler~\cite{SSW98}, which is cited from the literature and not separately formalized in this repository.
 
-\begin{thebibliography}{9}
+\paragraph{Acknowledgments and AI disclosure.}
+This work was prepared with AI assistance (research exploration, proof discovery, independent adversarial auditing, and Lean~4 formalization); all mathematical steps, manuscript revisions, and formal verification outputs were directed, reviewed, and verified by the author.
+
+\begin{thebibliography}{13}
 
 \bibitem{Dau22}
 K.~D\"aubel,
 \emph{An improved upper bound for the ring loading problem},
 SIAM J.\ Discrete Math.\ \textbf{36} (2022), no.~2, 859--872;
 \texttt{arXiv:1904.02119}.
+
+\bibitem{Du26}
+G.~Du,
+\emph{Upper bound $C_{95} \le 56/45$ for the Schrijver--Seymour--Winkler ring loading constant},
+Lean~4.36.0 formalization (24 Dec 2026),
+Palomar Registry \texttt{PALOMAR-2026-12-24-000067} (v1).
 
 \bibitem{GGSTW25}
 B.~Georgiev, J.~G\'omez-Serrano, T.~Tao, and A.~Z.~Wagner,
@@ -576,6 +590,24 @@ SIAM J.\ Discrete Math.\ \textbf{30} (2016), no.~1, 327--342.
 F.~Unda,
 \emph{An upper bound of $L^* + \frac{5}{4}D$ for the ring loading problem},
 \texttt{arXiv:2612.08877} (5 Dec 2026).
+
+\bibitem{Wei26}
+Z.~Wei,
+\emph{A $229/184$ upper bound for the ring loading constant},
+Lean~4.36.0 formalization (17 Dec 2026),
+Palomar Registry \texttt{PALOMAR-2026-12-19-000227} (v1).
+
+\bibitem{Xu26a}
+J.~Xu,
+\emph{A winding argument for ring loading} ($459/368$),
+Lean~4.36.0 formalization and manuscript (15 Dec 2026),
+\url{https://github.com/kryptonite309/ring-loading-459-368}.
+
+\bibitem{Xu26b}
+J.~Xu,
+\emph{A $249/200$ rounding bound for ring loading},
+Lean~4.36.0 formalization and manuscript (16 Dec 2026),
+Palomar Registry \texttt{PALOMAR-2026-12-21-000039} (v1).
 
 \bibitem{Yad26}
 V.~Yadav,

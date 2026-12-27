@@ -1,5 +1,7 @@
 # Ring Loading Constant Upper Bound: $C_{95} \le \frac{19999}{16000}$
 
+[![Palomar](https://data.palomar-registry.org/badges/PALOMAR-2026-12-15-000068.svg)](https://palomar-registry.org/entry?id=PALOMAR-2026-12-15-000068&version=1)
+
 Formal Lean 4 proof and manuscript establishing an unconditional upper bound strictly below $\frac{5}{4}$ for the Schrijver–Seymour–Winkler ring loading constant:
 
 $$C_{95} \le \frac{5}{4} - \frac{1}{16000} = \frac{19999}{16000} = 1.2499375.$$
@@ -55,7 +57,7 @@ The repository also includes Palomar / Comparator metadata ([Challenge.lean](Cha
 | [Solution.lean](Solution.lean) | 26 | Palomar / Comparator proved solution re-exporting `ring_loading_19999_16000` |
 | [Verify.lean](Verify.lean) | 24 | Standalone Mathlib-only statement and `#print axioms` check |
 | [comparator.json](comparator.json), [formalization.yaml](formalization.yaml) | — | Palomar Comparator configuration and `formalization.yaml` v0.4 metadata |
-| [paper/ring_loading.tex](paper/ring_loading.tex), [paper/ring_loading.pdf](paper/ring_loading.pdf) | 587 | Self-contained 17-page LaTeX manuscript and compiled PDF |
+| [paper/ring_loading.tex](paper/ring_loading.tex), [paper/ring_loading.pdf](paper/ring_loading.pdf) | 619 | Self-contained 18-page archival LaTeX manuscript and compiled PDF |
 | [scripts/verify_arithmetic.py](scripts/verify_arithmetic.py) | 1,039 | Standalone exact rational verification of the manuscript's parameter ledger and finite case splits |
 
 ## Author and AI Disclosure

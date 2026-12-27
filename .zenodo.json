@@ -1,0 +1,22 @@
+{
+  "title": "An Upper Bound Below L* + (5/4)D for the Ring Loading Problem: C_95 <= 19999/16000 (Lean 4 Formalization and Manuscript)",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Qian, Jing",
+      "affiliation": "Independent Researcher",
+      "orcid": "0009-0009-2961-3648"
+    }
+  ],
+  "description": "Self-contained manuscript (paper/ring_loading.pdf), standalone exact rational arithmetic verifier (scripts/verify_arithmetic.py, 173,610 checks), and complete pure-kernel Lean 4.36.0 + Mathlib v4.36.0 formalization (C95/, 8,400 lines across 10 files, zero sorry, zero native_decide, standard axioms only) establishing the first unconditional upper bound strictly below 5/4 for the Schrijver-Seymour-Winkler ring loading constant: C_95 <= 19999/16000 = 1.2499375 (implying L <= L* + (19999/16000)D via the classical uncrossing reduction of Schrijver, Seymour, and Winkler, 1998). Independently developed from scratch and permanently registered in the Palomar Registry at commit 0e56915 as PALOMAR-2026-12-15-000068 (v1, trust: high).",
+  "keywords": [
+    "ring loading problem",
+    "Schrijver-Seymour-Winkler constant",
+    "combinatorial optimization",
+    "unsplittable flow",
+    "sequence discrepancy",
+    "Lean 4",
+    "formal verification"
+  ]
+}
